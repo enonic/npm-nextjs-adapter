@@ -8,6 +8,7 @@ export function validateNotFound(props: FetchContentResult): void {
     const {error} = props;
     if (error) {
         switch (error.code) {
+            case '403':
             case '404':
                 console.warn(error.code, error.message);
                 notFound();
