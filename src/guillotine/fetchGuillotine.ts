@@ -54,6 +54,12 @@ export async function fetchGuillotine<Data = Record<string, unknown>>(
                     console.error(error);
                 });
 
+                // TODO: Use a structured error code when available; this relies on Guillotine exposing the XP exception class name.
+                if (errors.length && errors.every(error =>
+                    error?.exception?.name === 'com.enonic.xp.exception.ForbiddenAccessException')) {
+                    return {error: {code: '403', message: 'Access denied to content'}};
+                }
+
                 return {
                     error: {
                         code: '500',

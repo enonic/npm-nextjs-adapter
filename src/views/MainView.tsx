@@ -4,19 +4,18 @@ import type {FetchContentResult} from '../types';
 
 import {XP_REQUEST_TYPE} from '../common/constants';
 import SingleComponent from './SingleComponent';
+import DraftModeMonitor from './DraftModeMonitor';
 import BaseContent from './BaseContent';
 
 
 const _MainView = (props: FetchContentResult) => {
-    const {meta} = props;
-
-    // Single-component render:
-    if (meta?.requestType === XP_REQUEST_TYPE.COMPONENT) {
-        return <SingleComponent {...props} />;
-    }
-
-    // meta.requestType="type", and hence content-type based, is standard view for now.
-    return <BaseContent {...props} />;
+    const content = props.meta?.requestType === XP_REQUEST_TYPE.COMPONENT
+        ? <SingleComponent {...props} />
+        : <BaseContent {...props} />;
+    return <>
+        {content}
+        <DraftModeMonitor meta={props.meta}/>
+    </>;
 };
 
 export default _MainView;
