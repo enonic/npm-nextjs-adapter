@@ -21,6 +21,6 @@ test.each([XP_REQUEST_TYPE.PAGE, XP_REQUEST_TYPE.COMPONENT])('validated expired 
         const meta = {...result.meta, previewSessionExpired};
         const view = MainView({...result, error: null, meta});
         expect(view.props.children.map(child => child.type)).toEqual([Content, DraftModeMonitor]);
-        expect(view.props.children[1].props.meta).toBe(meta);
+        expect(view.props.children[1].props).toEqual({previewSessionExpired});
     }
 });

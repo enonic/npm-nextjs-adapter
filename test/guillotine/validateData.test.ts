@@ -42,6 +42,13 @@ describe('guillotine', () => {
     });
 
     describe('validateData', () => {
+        it.each([403, 404])('handles numeric HTTP %i as not found', async code => {
+            const {validateNotFound} = await import('../../src/guillotine/validateNotFound');
+            // HTTP errors arrive through JSON with numeric codes despite the declared string type.
+            validateNotFound(JSON.parse(JSON.stringify({error: {code, message: 'HTTP error'}})));
+            expect(notFound).toHaveBeenCalledTimes(1);
+        });
+
         it("calls next/navigation.notFound when error is null", () => {
             const fetchContentResult: FetchContentResult = {
                 common: null,

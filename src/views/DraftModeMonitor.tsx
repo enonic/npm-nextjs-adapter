@@ -3,7 +3,7 @@ import type {MetaData} from '../types';
 import {useEffect, useRef} from 'react';
 import {disableDraftModeAndPreviewSession} from '../server/disableDraftMode';
 
-export default function DraftModeMonitor({meta: {previewSessionExpired}}: {meta: MetaData}) {
+export default function DraftModeMonitor({previewSessionExpired}: Pick<MetaData, 'previewSessionExpired'>) {
     const started = useRef(false);
     useEffect(() => {
         if (!previewSessionExpired) {

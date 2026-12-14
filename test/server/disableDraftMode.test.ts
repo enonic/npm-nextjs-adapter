@@ -1,6 +1,8 @@
 import {afterEach as afterEachTestInDescribe, describe, expect, jest, test as it} from '@jest/globals';
 
 
+const attributes = {path: '/', httpOnly: true, secure: true, sameSite: 'none'};
+
 async function importAction(disable = jest.fn()) {
     const deleteCookie = jest.fn();
     jest.mock('next/headers', () => ({
@@ -29,14 +31,14 @@ describe('server', () => {
             const {disableDraftModeAndPreviewSession, disable, deleteCookie} = await importAction();
             await disableDraftModeAndPreviewSession();
             expect(disable).toHaveBeenCalledTimes(1);
-            expect(deleteCookie.mock.calls).toEqual([['__next_build_id'], ['JSESSIONID']]);
+            expect(deleteCookie.mock.calls).toEqual([[{name: '__next_build_id', ...attributes}], [{name: 'JSESSIONID', ...attributes}]]);
         });
 
         it('disables draft mode without deleting the XP session', async () => {
             const {disableDraftMode, disable, deleteCookie} = await importAction();
             await disableDraftMode();
             expect(disable).toHaveBeenCalledTimes(1);
-            expect(deleteCookie.mock.calls).toEqual([['__next_build_id']]);
+            expect(deleteCookie.mock.calls).toEqual([[{name: '__next_build_id', ...attributes}]]);
         });
     });
 });

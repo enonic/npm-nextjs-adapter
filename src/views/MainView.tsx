@@ -14,7 +14,7 @@ const _MainView = (props: FetchContentResult) => {
         : <BaseContent {...props} />;
     return <>
         {content}
-        <DraftModeMonitor meta={props.meta}/>
+        <DraftModeMonitor previewSessionExpired={props.meta?.previewSessionExpired}/>
     </>;
 };
 
