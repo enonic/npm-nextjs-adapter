@@ -88,6 +88,15 @@ describe('guillotine', () => {
     // afterAll(() => {});
 
     describe('fetchGuillotine', () => {
+        it('preserves XP access denials reported in a successful HTTP response', async () => {
+            fetchMock.mockResolvedValueOnce({
+                ok: true,
+                json: async () => ({errors: [{exception: {name: 'com.enonic.xp.exception.ForbiddenAccessException'}}]})
+            } as Response);
+            const {fetchGuillotine} = await import('../../src/server');
+            expect((await fetchGuillotine(...FETCH_GUILLOTINE_PARAMS_VALID)).error?.code).toBe('403');
+        });
+
         it('fetches a response from guillotine', async () => {
             await import('../../src/server').then((moduleName) => {
                 moduleName.fetchGuillotine(...FETCH_GUILLOTINE_PARAMS_VALID).then((result) => {

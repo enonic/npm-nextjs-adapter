@@ -25,13 +25,11 @@ describe('views', () => {
             expect(await renderIndicator(false)).toBeNull();
         });
 
-        it('renders the button with the bundled disable action in draft mode', async () => {
+        it('renders the button in draft mode', async () => {
             const element = await renderIndicator(true);
             const {default: DraftModeButton} = await import('../../src/client/DraftModeButton');
-            const {disableDraftMode} = await import('../../src/server/disableDraftMode');
 
             expect(element?.type).toBe(DraftModeButton);
-            expect(element?.props.action).toBe(disableDraftMode);
         });
 
         it('labels the button "Draft Mode" when no label is given', async () => {

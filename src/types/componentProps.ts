@@ -88,7 +88,8 @@ export interface MetaData {
     site: string,
     baseUrl: string,
     locale: string,
-    defaultLocale: string
+    defaultLocale: string,
+    previewSessionExpired?: boolean
 }
 
 export interface PageProps {

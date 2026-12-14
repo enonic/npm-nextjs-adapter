@@ -8,6 +8,8 @@ import {
     RENDER_MODE,
     XP_COMPONENT_TYPE,
     XP_REQUEST_TYPE,
+    JSESSIONID_HEADER,
+    PROJECT_ID_HEADER,
     RENDER_MODE_HEADER
 } from '../common/constants';
 import {APP_NAME, APP_NAME_DASHED, IS_DEV_MODE, GUILLOTINE_URL} from '../common/env';
@@ -42,7 +44,6 @@ import {createMetaData} from './createMetaData';
  * @returns FetchContentResult object: {data?: T, error?: {code, message}}
  */
 export async function fetchContent(context: Context): Promise<FetchContentResult> {
-    const {locale, locales, defaultLocale} = getRequestLocaleInfo(context);
     const {isEnabled} = await draftMode();
 
     // we only want to read headers in draft mode, because they bail out static generation
@@ -59,6 +60,22 @@ export async function fetchContent(context: Context): Promise<FetchContentResult
         context.headers.set(RENDER_MODE_HEADER, RENDER_MODE.EDIT);
     }
 
+    const result = await fetchForContext(context);
+    const status = Number(result.error?.code);
+    if (isEnabled && status >= 400 && status < 500 && context.headers?.get(JSESSIONID_HEADER)) {
+        const publicHeaders = new Headers({[RENDER_MODE_HEADER]: RENDER_MODE.NEXT});
+        const projectId = context.headers.get(PROJECT_ID_HEADER);
+        if (projectId) {
+            publicHeaders.set(PROJECT_ID_HEADER, projectId);
+        }
+        const published = await fetchForContext({...context, headers: publicHeaders});
+        return {...published, meta: {...published.meta, previewSessionExpired: true}};
+    }
+    return result;
+}
+
+async function fetchForContext(context: Context): Promise<FetchContentResult> {
+    const {locale, locales, defaultLocale} = getRequestLocaleInfo(context);
     const outHeaders = buildGuillotineRequestHeaders({
         context,
         defaultLocale,

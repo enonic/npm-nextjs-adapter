@@ -403,6 +403,31 @@ describe('guillotine', () => {
             jest.restoreAllMocks(); // Restores all mocks and replaced properties back to their original value.
         });
 
+        it.each([401, 403, 404, 500])('bases draft recovery on status %i', async status => {
+            mockHeadersImport(true, 'edit').headers.mockReturnValue(new Headers({
+                [JSESSIONID_HEADER]: 'session', [PROJECT_ID_HEADER]: 'prosjekt', cookie: 'JSESSIONID=session', authorization: 'Bearer test'
+            }));
+            mockFetch({contentJson: GUILLOTINE_RESULT_CONTENT, metaJson: GUILLOTINE_RESULT_META_MINIMAL});
+            const fetch = jest.mocked(globalThis.fetch).mockResolvedValueOnce({ok: false, status, text: async () => 'Request failed'} as Response);
+            const expected = status < 500 ? true : undefined;
+            const {fetchContent} = await import('../../src/guillotine/fetchContent');
+            const context = {contentPath: '/report', locale: 'en', headers: new Headers()};
+            const result = await fetchContent(context);
+            expect(result.meta.previewSessionExpired).toBe(expected);
+            if (expected) {
+                expect(result.error).toBeUndefined();
+                expect(result.meta).toMatchObject({branch: 'master', renderMode: 'next', project: 'prosjekt', locale: 'no'});
+                expect(context.headers.get(JSESSIONID_HEADER)).toBe('session');
+                expect(context.headers.get(RENDER_MODE_HEADER)).toBe(RENDER_MODE.EDIT);
+                expect(fetch.mock.calls.map(([, init]) => [
+                    JSON.parse(String(init.body)).variables.branch, new Headers(init.headers).get('cookie')
+                ])).toEqual([['draft', 'JSESSIONID=session'], ['master', null], ['master', null]]);
+            } else {
+                expect(Number(result.error?.code)).toBe(status);
+                expect(fetch).toHaveBeenCalledTimes(1);
+            }
+        });
+
         const TESTS = {
             'edit': 'draft',
             'inline': 'draft',

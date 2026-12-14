@@ -2,11 +2,13 @@ import {afterEach as afterEachTestInDescribe, beforeEach as beforeEachTestInDesc
 import '@testing-library/jest-dom/jest-globals';
 import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import * as React from 'react';
+import {disableDraftMode} from '../../src/server/disableDraftMode';
 import DraftModeButton from '../../src/client/DraftModeButton';
 import * as location from '../../src/client/replaceLocation';
 
 
-const noopAction = () => Promise.resolve();
+jest.mock('../../src/server/disableDraftMode', () => ({disableDraftMode: jest.fn()}));
+const action = jest.mocked(disableDraftMode);
 
 describe('client', () => {
     describe('DraftModeButton', () => {
@@ -14,6 +16,7 @@ describe('client', () => {
         let replaceLocation: jest.SpiedFunction<typeof location.replaceLocation>;
 
         beforeEachTestInDescribe(() => {
+            action.mockReset().mockResolvedValue(undefined);
             replaceLocation = jest.spyOn(location, 'replaceLocation').mockImplementation(() => undefined);
         });
 
@@ -24,30 +27,29 @@ describe('client', () => {
         });
 
         it('renders the label followed by a close glyph in a top-level window', () => {
-            render(<DraftModeButton action={noopAction} label="Draft"/>);
+            render(<DraftModeButton label="Draft"/>);
             expect(screen.getByRole('button', {name: 'Draft ✕'})).toBeInTheDocument();
         });
 
         it('is styled by the CSS module', () => {
-            render(<DraftModeButton action={noopAction} label="Draft"/>);
+            render(<DraftModeButton label="Draft"/>);
             expect(screen.getByRole('button')).toHaveClass('button');
             expect(screen.getByText('✕')).toHaveClass('glyph');
         });
 
         it('renders a custom label', () => {
-            render(<DraftModeButton action={noopAction} label="Utkast"/>);
+            render(<DraftModeButton label="Utkast"/>);
             expect(screen.getByRole('button', {name: 'Utkast ✕'})).toBeInTheDocument();
         });
 
         it('renders nothing inside an iframe', () => {
             jest.spyOn(window, 'self', 'get').mockReturnValue({} as unknown as Window & typeof globalThis);
-            render(<DraftModeButton action={noopAction} label="Draft"/>);
+            render(<DraftModeButton label="Draft"/>);
             expect(screen.queryByRole('button')).toBeNull();
         });
 
         it('calls the action once when clicked', async () => {
-            const action = jest.fn(() => Promise.resolve());
-            render(<DraftModeButton action={action} label="Draft"/>);
+            render(<DraftModeButton label="Draft"/>);
             fireEvent.click(screen.getByRole('button'));
             await waitFor(() => {
                 expect(action).toHaveBeenCalledTimes(1);
@@ -56,10 +58,10 @@ describe('client', () => {
 
         it('is disabled while the action is pending', async () => {
             let finish: () => void = () => undefined;
-            const action = () => new Promise<void>((resolve) => {
+            action.mockImplementationOnce(() => new Promise<void>((resolve) => {
                 finish = resolve;
-            });
-            render(<DraftModeButton action={action} label="Draft"/>);
+            }));
+            render(<DraftModeButton label="Draft"/>);
             const button = screen.getByRole('button');
             fireEvent.click(button);
             await waitFor(() => {
@@ -73,8 +75,7 @@ describe('client', () => {
 
         it('reloads the page without the xp parameter after the action has run', async () => {
             window.history.replaceState({}, '', '/en?xp=abc&foo=1');
-            const action = jest.fn(() => Promise.resolve());
-            render(<DraftModeButton action={action} label="Draft"/>);
+            render(<DraftModeButton label="Draft"/>);
             fireEvent.click(screen.getByRole('button'));
             await waitFor(() => {
                 expect(replaceLocation).toHaveBeenCalledWith('http://localhost/en?foo=1');
@@ -85,7 +86,7 @@ describe('client', () => {
 
         it('reloads the current page when there is no xp parameter', async () => {
             window.history.replaceState({}, '', '/en?foo=1');
-            render(<DraftModeButton action={noopAction} label="Draft"/>);
+            render(<DraftModeButton label="Draft"/>);
             fireEvent.click(screen.getByRole('button'));
             await waitFor(() => {
                 expect(replaceLocation).toHaveBeenCalledWith('http://localhost/en?foo=1');
